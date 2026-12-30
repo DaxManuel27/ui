@@ -6,7 +6,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { LANGUAGE, Style, checkStyle, payload, script, styleShape } from "./design.mjs";
-import { PORT, apps, clips, getJob, getSelection, getStyles, measure, resolve, saveStyle, screenFile, search, setJob, setSelection } from "./store.mjs";
+import { PORT, appScreens, apps, clips, findApps, getJob, getSelection, getStyles, measure, resolve, saveStyle, screenFile, search, setJob, setSelection } from "./store.mjs";
 import { startWeb } from "./web.mjs";
 
 const url = `http://localhost:${PORT}`;
@@ -21,8 +21,9 @@ const pick = refs => {
 const clipInfo = c => ({ recording: c.code, app: resolve(c.code)[0]?.app.name, title: c.title, screens: c.screens.map((_, i) => `${c.code}-${i}`), tags: c.tags, description: c.desc });
 
 const server = new McpServer({ name: "open-ui-studio", version: "1.0.0" }, {
-  instructions: `Design the user's own app in Figma from real app screens they picked.
-Order: get_selection (what they picked and what they are building) -> learn_from_selection (study the images) -> save_style (record what you learned) -> design_in_figma (send screens). If nothing is selected, send them to ${url}, or find screens with search_screens and offer to select them.
+  instructions: `Design the user's own app in Figma from real app screens, picked by them or taken from an app they name.
+When they name an app ("like Duolingo", "inspired by Headspace"), start with learn_from_app: nothing has to be saved in the browser first. Then save_style -> design_in_figma.
+When they picked screens, the order is: get_selection (what they picked and what they are building) -> learn_from_selection (study the images) -> save_style (record what you learned) -> design_in_figma (send screens). If nothing is selected, send them to ${url}, or find screens with search_screens and offer to select them.
 Learn structure, hierarchy, spacing, depth and behaviour. Do not copy a reference's logo, mascot, illustrations, wording or brand colours into the user's app.`,
 });
 const RO = { readOnlyHint: true, openWorldHint: false };
@@ -71,6 +72,53 @@ server.registerTool("select_screens", {
   return reply(say(`${out.items.length} screens selected: ${out.items.map(i => i.id).join(", ")}`));
 });
 
+const KINDS = ["apps", "sites", "landing", "motion"];
+/** Screens as images with their measurements, then what to work out from them. */
+function study(screens, { notes = new Map(), offset = 0, brief, next = `Call again with offset ${offset + 12} before saving.` }) {
+  const page = screens.slice(offset, offset + 12), out = [];
+  for (const s of page) {
+    const m = measure(s.id);
+    out.push(...picture(s), say({ note: notes.get(s.id) || undefined, measured: { colours: m.palette.map(([h, n]) => `${h} ${Math.round(n * 100)}%`).join(", "), accents: m.accents, theme: m.dark ? "dark" : "light", inkCoverage: m.ink, verticalBlocks: m.blocks, medianGapPt: m.gap } }));
+  }
+  for (const c of new Set(page.map(s => s.clip))) out.push(say({ recording: c.code, behaviour: c.desc, tags: c.tags }));
+  const more = screens.length > offset + 12;
+  out.push(say(`${more ? `Showing ${offset + 1} to ${offset + page.length} of ${screens.length}. ${next}\n\n` : ""}What to work out from these ${screens.length} screens:
+1. What do they share? Look at where the main action sits, how many things compete on a screen, how a heading relates to what follows, how groups are separated, and how surfaces lift off the ground.
+2. How is colour rationed? Note the share of ground, surface and accent, and what the accent is saved for.
+3. What does the user's note single out? Notes outrank your own reading.
+4. Where do they disagree? Pick the side that suits the user's app and say so in the summary.
+Measurements come from pixels. Gaps are rough, so trust the image when they disagree.
+${page.some(s => s.clip.device === "desktop") ? "Some of these are laptop landing pages. If the user wants a landing page, save a style for it with its own name and pass device \"desktop\" to design_in_figma. If they want phone screens, take the hierarchy, colour, type pairing and rhythm, and rework wide layouts for one column.\n" : ""}${page.some(s => s.clip.device === "android") ? "Some of these are Android apps. design_in_figma draws iPhone screens, so take the hierarchy, spacing and colour, and use iPhone navigation and controls.\n" : ""}Then call save_style. Every principle needs the ids of screens that show it. Take the roles colour plays here, and fill them with the user's own brand colour.
+Brief: ${JSON.stringify(brief)}`));
+  return out;
+}
+
+server.registerTool("learn_from_app", {
+  title: "Learn from an app by name", annotations: RO,
+  description: "Use a named app, website or landing page as inspiration: \"make it feel like Duolingo\", \"mix Headspace and Linear\". Returns 12 screens that show its range, measured colours and spacing, and how it moves. Nothing has to be selected first. Then call save_style with what you learned.",
+  inputSchema: {
+    apps: z.array(z.string().min(1)).min(1).max(4).describe("Names as the user said them"), focus: z.string().default("").describe("What to look at, e.g. onboarding, paywall, progress. Leave empty for the whole app"),
+    offset: z.number().int().min(0).default(0).describe("For more screens of the same apps"),
+  },
+}, async ({ apps: names, focus, offset }) => {
+  const found = [], said = [];
+  for (const n of names) {
+    const hits = findApps(n);
+    if (!hits.length) said.push(`"${n}" is not in the library. Try search_screens with what it is for, and offer the user the closest apps.`);
+    else if (hits.length > 1 && hits.some(a => a.name.toLowerCase() !== hits[0].name.toLowerCase())) said.push(`"${n}" could be: ${hits.slice(0, 12).map(a => a.name).join(", ")}. Call again with one of these names.`);
+    else found.push(hits.sort((x, y) => KINDS.indexOf(x.kind) - KINDS.indexOf(y.kind))[0]); // the app itself, rather than its website or brand film
+  }
+  if (!found.length) return fail(said.join("\n"));
+  const sets = found.map(a => ({ a, ...appScreens(a.id, focus) })), mixed = [];
+  for (let i = 0; sets.some(s => s.screens[i]); i++) for (const s of sets) if (s.screens[i]) mixed.push(s.screens[i]);
+  if (offset >= mixed.length) return fail(`There are only ${mixed.length} screens.`);
+  for (const s of sets) {
+    said.push(`${s.a.name}: ${s.a.intro || s.a.category}`);
+    if (!s.matched) said.push(`Nothing in ${s.a.name} matches "${focus}", so these are its screens in general. Say so to the user.`);
+  }
+  return reply(say(said.join("\n")), study(mixed, { offset, brief: getSelection().brief, next: `12 are enough for a style. For more, call again with offset ${offset + 12}.` }));
+});
+
 server.registerTool("learn_from_selection", {
   title: "Learn from the selection", annotations: RO,
   description: "Study the selected screens: every image, measured colours and spacing, how each one moves, and the user's notes. Then call save_style with what you learned.",
@@ -79,22 +127,7 @@ server.registerTool("learn_from_selection", {
   const sel = getSelection(), notes = new Map(sel.items.map(i => [i.id, i.note]));
   const { screens, bad } = pick(ids?.length ? ids : sel.items.map(i => i.id));
   if (!screens.length) return fail(bad.length ? `No such screens: ${bad.join(", ")}` : `Nothing is selected. The user can pick screens at ${url}.`);
-  const page = screens.slice(offset, offset + 12), out = [];
-  for (const s of page) {
-    const m = measure(s.id);
-    out.push(...picture(s), say({ note: notes.get(s.id) || undefined, measured: { colours: m.palette.map(([h, n]) => `${h} ${Math.round(n * 100)}%`).join(", "), accents: m.accents, theme: m.dark ? "dark" : "light", inkCoverage: m.ink, verticalBlocks: m.blocks, medianGapPt: m.gap } }));
-  }
-  for (const c of new Set(page.map(s => s.clip))) out.push(say({ recording: c.code, behaviour: c.desc, tags: c.tags }));
-  const more = screens.length > offset + 12;
-  out.push(say(`${more ? `Showing ${offset + 1} to ${offset + page.length} of ${screens.length}. Call again with offset ${offset + 12} before saving.\n\n` : ""}What to work out from these ${screens.length} screens:
-1. What do they share? Look at where the main action sits, how many things compete on a screen, how a heading relates to what follows, how groups are separated, and how surfaces lift off the ground.
-2. How is colour rationed? Note the share of ground, surface and accent, and what the accent is saved for.
-3. What does the user's note single out? Notes outrank your own reading.
-4. Where do they disagree? Pick the side that suits the user's app and say so in the summary.
-Measurements come from pixels. Gaps are rough, so trust the image when they disagree.
-${page.some(s => s.clip.device === "desktop") ? "Some of these are laptop landing pages. If the user wants a landing page, save a style for it with its own name and pass device \"desktop\" to design_in_figma. If they want phone screens, take the hierarchy, colour, type pairing and rhythm, and rework wide layouts for one column.\n" : ""}${page.some(s => s.clip.device === "android") ? "Some of these are Android apps. design_in_figma draws iPhone screens, so take the hierarchy, spacing and colour, and use iPhone navigation and controls.\n" : ""}Then call save_style. Every principle needs the ids of screens that show it. Take the roles colour plays here, and fill them with the user's own brand colour.
-Brief: ${JSON.stringify(sel.brief)}`));
-  return reply(out);
+  return reply(study(screens, { notes, offset, brief: sel.brief }));
 });
 
 server.registerTool("save_style", {
@@ -153,6 +186,9 @@ server.registerTool("figma_status", { title: "Check the Figma job", annotations:
 
 server.registerPrompt("design-my-app", { title: "Design my app from my selection", description: "Learn from the selected screens and design your app in Figma", argsSchema: { screens: z.string().optional().describe("Which screens to design") } },
   ({ screens }) => ({ messages: [{ role: "user", content: { type: "text", text: `Use Open UI Studio. Read my selection, study the screens, save the style you learn, and design ${screens || "the screens in my brief"} for my app in Figma. Tell me which principles you took from which screens.` } }] }));
+
+server.registerPrompt("inspired-by", { title: "Take inspiration from an app", description: "Learn from an app you name and design yours in Figma", argsSchema: { app: z.string().describe("An app in the library, such as Duolingo"), design: z.string().describe("What to design, and for which app") } },
+  ({ app, design }) => ({ messages: [{ role: "user", content: { type: "text", text: `Use Open UI Studio. Learn from ${app}, save the style, and design this in Figma: ${design}. Tell me which principles you took from which screens.` } }] }));
 
 // One web app is enough: when another session already runs it, share that one.
 await startWeb().catch(e => console.error(e.code === "EADDRINUSE" ? `Port ${PORT} is in use, so this session shares the web app already there.` : e));

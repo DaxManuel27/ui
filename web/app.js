@@ -27,7 +27,7 @@ const DULL = new Set(["Button", "Text", "Icon", "Illustration", "Logo", "Intro"]
 
 let clips, appById, clipByCode, libraries = {}, sheets = null;
 let lib = new Map(); // device -> [{ app, clips, screens, latest }]
-let device = "iphone", filters = {}, query = "", sort = "most", app = null, mode = "screens", open = false;
+let docsOpen = false, device = "iphone", filters = {}, query = "", sort = "most", app = null, mode = "screens", open = false;
 let sel = { items: [], brief: {} };
 
 /* ---------- pictures ---------- */
@@ -174,7 +174,7 @@ function clear() { query = ""; filters = {}; open = false; $("#q").value = ""; r
 /* ---------- views ---------- */
 const press = (rows, now, set, cls) => h("div", { class: cls, role: "group" }, rows.map(([v, l, n]) => h("button", { type: "button", "aria-pressed": String(v === now), onclick: () => set(v) }, l, n == null ? null : h("small", {}, n.toLocaleString()))));
 const deviceTabs = (rows, set) => { const e = press(rows, device, set, "seg"); e.setAttribute("aria-label", "Device"); return e; };
-function setDevice(d) { filters = {}; device = d; location.hash = d || "motion"; if (!app) render(); }
+function setDevice(d) { docsOpen = false; filters = {}; device = d; location.hash = d || "motion"; if (!app) render(); }
 const hasDates = () => (lib.get(device) || []).some(e => e.latest);
 function lists() {
   const cols = GROUPS.map(([g, label]) => {
@@ -197,8 +197,9 @@ function render(from) {
   // a landing page is one flow, and most of them are one picture, so neither view of it says more
   if (device === "desktop") { mode = "screens"; if (sort === "most") sort = "top"; }
   else if (sort === "top" || sort === "latest" && !hasDates()) sort = "most";
-  for (const b of $("#libs").children) b.setAttribute("aria-pressed", String((b.value === "motion") === (device === "")));
+  for (const b of $("#libs").children) b.setAttribute("aria-pressed", String(b.value === (docsOpen ? "docs" : device ? "iphone" : "motion")));
   $("#q").placeholder = device ? device === "web" ? "Search mobile websites" : device === "desktop" ? "Search landing pages" : `Search ${DEVICES.find(d => d[0] === device)[1]} screens` : "Search brand motion";
+  if (docsOpen) { docs(main); return scrollTo(0, 0); }
   if (app) return appPage(main);
   const bar = h("div", { class: "bar" }), devs = device ? [deviceTabs(DEVICES.filter(d => d[0]), setDevice), h("hr")] : [];
   if (!narrowed && !filters.cat) main.append(lists());
@@ -241,6 +242,7 @@ function appPage(main) {
     h("div", { class: "acts" }, h("button", { class: "pill", type: "button", onclick: () => { location.hash = device || "motion"; } }, `All ${NOUN[device][0].toUpperCase()}${NOUN[device].slice(1)}s`),
       h("button", { class: "pill", type: "button", onclick: () => step(-1) }, "Previous"), h("button", { class: "pill", type: "button", onclick: () => step(1) }, "Next"),
       /^https:\/\//.test(a.store) && a.store !== hits[0]?.source ? h("a", { class: "pill", href: a.store, target: "_blank", rel: "noopener" }, /apple\.com/.test(a.store) ? "App Store" : a.kind === "landing" ? "Live Page" : "Website") : null,
+      h("button", { class: "pill", type: "button", onclick: () => clip(`Use Open UI Studio. Learn from ${a.name} and design this for my app in Figma: `, "Copied. Paste it into Claude and say what to design.") }, "Copy Prompt for Claude"),
       hits[0]?.source ? h("a", { class: "pill", href: hits[0].source, target: "_blank", rel: "noopener" }, "Code") : null)));
   const bar = h("div", { class: "bar" }, has.length > 1 ? [deviceTabs(has, d => { device = d; render(); }), h("hr")] : null,
     press(one ? [["screens", "Screens", ids.length]] : [["screens", "Screens", ids.length], ["flows", "Flows", hits.length]], mode, v => { mode = v; const y = Math.min(scrollY, bar.offsetTop - parseInt(getComputedStyle(bar).top)); render(); scrollTo(0, y); }, "tabs"));
@@ -255,10 +257,11 @@ function go(id) {
 function route() {
   const id = decodeURIComponent(location.hash.slice(1)), a = appById.get(id), was = app;
   app = a ? id : null;
+  docsOpen = id === "docs";
   if (a) { if (!clips.some(c => c.app === id && c.device === device)) device = clips.find(c => c.app === id).device; if (!was) mode = "screens"; }
   else if (id === "motion") device = "";
   else if (DEVICES.some(d => d[0] && d[0] === id)) device = id;
-  document.title = a ? `${a.name} screens, Open UI Studio` : "Open UI Studio";
+  document.title = docsOpen ? "Docs, Open UI Studio" : a ? `${a.name} screens, Open UI Studio` : "Open UI Studio";
   const from = !a && was && back?.device === device ? back : null;
   if (from) mode = from.mode;
   render(from);
@@ -298,6 +301,58 @@ function drawViewer(play) {
 }
 function walk(k) { const i = seqNow.indexOf(at) + k; if (seqNow[i]) { at = seqNow[i]; drawViewer(); } }
 
+/* ---------- docs ---------- */
+async function clip(text, done) { try { await navigator.clipboard.writeText(text); toast(done); } catch { toast("Your browser blocked copying."); } }
+const ASKS = [
+  ["Name an app", "Use Open UI Studio. Take inspiration from Duolingo and design a home screen for my app in Figma. It is called Tidepool and it logs swims."],
+  ["Mix a few apps", "Use Open UI Studio. Mix the calm of Headspace with the cards in Airbnb, and design an onboarding for my app."],
+  ["Look at one thing", "Use Open UI Studio. Learn from how Duolingo handles streaks, then design a streak screen for my app."],
+  ["Search first", "Use Open UI Studio. Show me five good paywalls and tell me what they share."],
+  ["Use your saved screens", "Use Open UI Studio. Design my app from my selection."],
+  ["Make a landing page", "Use Open UI Studio. Find dark AI landing pages, learn from the best three, and design a laptop landing page for my app."],
+];
+const TOOLS = [
+  ["learn_from_app", "Studies an app you name, or up to four together. You can ask it to focus on one part, such as onboarding."],
+  ["search_screens", "Finds screens by what is on them, by app or by device."],
+  ["list_apps", "Lists the apps, sites or landing pages in the library."],
+  ["view_screens", "Shows Claude the screens as pictures."],
+  ["get_selection", "Reads the screens you saved here, your notes and your app details."],
+  ["select_screens", "Saves screens for you from the chat, and fills in your app details."],
+  ["learn_from_selection", "Studies your saved screens."],
+  ["save_style", "Keeps what Claude learned as a named style. It refuses text that is hard to read."],
+  ["get_style", "Reads a saved style, or lists them."],
+  ["design_in_figma", "Draws editable screens or landing pages in Figma from a style."],
+  ["figma_status", "Says if the Figma plugin has drawn them yet."],
+];
+function docs(main) {
+  const paths = [], code = (label, make) => {
+    const pre = h("pre", { class: "scroll", tabindex: "0", "aria-label": label }), draw = p => { pre.textContent = make(p); };
+    draw("/path/to/open-ui-studio/server/mcp.mjs"); paths.push(draw);
+    return h("div", { class: "code" }, h("div", {}, h("b", {}, label), h("button", { class: "pill", type: "button", "aria-label": `Copy: ${label}`, onclick: () => clip(pre.textContent, "Copied.") }, "Copy")), pre);
+  };
+  const part = (id, title, ...kids) => h("section", { "aria-labelledby": `d-${id}` }, h("h2", { id: `d-${id}` }, title), ...kids), p = (...t) => h("p", {}, ...t), steps = (...l) => h("ol", {}, l.map(t => h("li", {}, t)));
+  const jump = h("nav", { class: "jump", "aria-label": "On this page" }, [["connect", "Connect"], ["ask", "Ask"], ["figma", "Figma"], ["tools", "Tools"], ["help", "Help"]].map(([id, l]) => h("button", { class: "pill", type: "button", onclick: () => $(`#d-${id}`).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }) }, l)));
+  main.append(h("article", { class: "docs" },
+    h("h1", {}, "Use it with Claude"),
+    p("Open UI Studio has an MCP server, which is a set of tools Claude can use. Name any app in this library and Claude studies its real screens, then designs your own app in Figma with what it learned."), jump,
+    part("connect", "Connect it to Claude", p(HOSTED ? "Do this once, on the computer that has the Open UI Studio folder. Change the path to your own." : "Do this once. The path below is already right for this computer."),
+      code("Claude Code: run this in Terminal", s => `claude mcp add --scope user open-ui-studio -- node "${s}"`),
+      code("Claude desktop app: Settings > Developer > Edit Config", s => JSON.stringify({ mcpServers: { "open-ui-studio": { command: "node", args: [s] } } }, null, 2)),
+      p("If your config file already has mcpServers, add only the open-ui-studio part inside it. Then quit Claude and open it again. In Claude Code, type /mcp to see that it is connected.")),
+    part("ask", "Ask in your own words", p("You don’t have to save anything first. Say what to learn from and what to design."),
+      h("div", { class: "asks" }, ASKS.map(([t, s]) => h("div", {}, h("h3", {}, t), p(s), h("button", { class: "pill", type: "button", "aria-label": `Copy: ${t}`, onclick: () => clip(s, "Copied. Paste it into Claude.") }, "Copy"))))),
+    part("figma", "Get the design into Figma", p("There are two ways. Claude can use either one."),
+      h("h3", {}, "The Open UI Studio plugin"), steps("In the Figma desktop app, choose Plugins > Development > Import plugin from manifest.", ["Pick ", h("code", { id: "dPlugin" }, "figma-plugin/manifest.json"), " in the Open UI Studio folder. You do this once."], "Open a file and run Plugins > Development > Open UI Studio. It draws what Claude sends."),
+      h("h3", {}, "Figma’s own MCP server"), p("If Claude is already connected to Figma, ask it to use Figma’s MCP server instead of the plugin.")),
+    part("tools", "The tools", p("Claude picks these by itself. You never have to type their names."), h("dl", {}, TOOLS.map(([n, d]) => h("div", {}, h("dt", {}, h("code", {}, n)), h("dd", {}, d))))),
+    part("help", "If something is wrong",
+      h("h3", {}, "Claude doesn’t see the tools"), p("Quit Claude fully and open it again. Check that Node 20 or newer is installed and that the path is right."),
+      h("h3", {}, "Claude can’t find an app"), p("Search for it here first. If it isn’t in the library, describe the kind of app and Claude will look for close ones."),
+      h("h3", {}, "Nothing appears in Figma"), p("Keep the plugin window open in the file you want the screens in."),
+      h("h3", {}, "What stays private"), p("The server runs on your computer. Your saved screens and styles are kept in a folder named .open-ui-studio in your home folder."))));
+  if (!HOSTED) fetch("api/info").then(r => r.json()).then(i => { for (const d of paths) d(i.server); const e = $("#dPlugin"); if (e) e.textContent = i.plugin; }).catch(() => {});
+}
+
 /* ---------- saved tray ---------- */
 const FIELDS = [["name", "App name", "Tidepool"], ["about", "What it does and who it is for", "Swimmers log pool sessions and keep a weekly habit"], ["color", "Brand colour", "#0B6E8A"], ["font", "Font", "DM Sans"], ["screens", "Screens to design", "Today, log a swim, weekly recap"]];
 function drawTray() {
@@ -327,7 +382,7 @@ async function copy() {
     ...sel.items.map(i => `- ${i.id} (${appById.get(clipByCode.get(i.id.split("-")[0]).app).name})${i.note ? `: ${i.note}` : ""}`), "", "Brief:",
     ...FIELDS.filter(([k]) => b[k]).map(([k, l]) => `- ${l} (${k}): ${b[k]}`), "",
     "Then learn from the selection, save the style, and design the screens in Figma. Tell me which principles came from which screens."].join("\n");
-  try { await navigator.clipboard.writeText(msg); toast("Copied. Paste it into Claude."); } catch { toast("Your browser blocked copying."); }
+  clip(msg, "Copied. Paste it into Claude.");
 }
 
 /* ---------- start ---------- */
@@ -341,7 +396,7 @@ async function start() {
   $("#theme").addEventListener("click", () => { const t = dark() ? "light" : "dark"; document.documentElement.dataset.theme = t; try { localStorage.setItem("open-ui-theme", t); } catch {} });
   let c;
   try {
-    [c, sheets] = await Promise.all([fetch("data/catalog.json").then(r => { if (!r.ok) throw 0; return r.json(); }), HOSTED ? fetch("sheets/index.json").then(r => r.json()) : null]);
+    [c, sheets] = await Promise.all([fetch("data/catalog.json").then(r => { if (!r.ok) throw 0; return r.json(); }), HOSTED ? fetch("sheets/index.json").then(r => r.status === 404 ? null : r.json()) : null]);
   } catch { $("#boot").textContent = "The library could not be loaded. Reload the page to try again."; return; }
   clips = c.clips; libraries = c.libraries || {};
   appById = new Map(c.apps.map(a => [a.id, a])); clipByCode = new Map(clips.map(x => [x.code, x]));
@@ -354,10 +409,10 @@ async function start() {
     const e = by.get(key);
     e.clips.push(x); e.screens += x.screens.length; if (x.date > e.latest) e.latest = x.date;
   }
-  $("#libs").append(...[["iphone", "Apps"], ["motion", "Brand Motion"]].map(([v, l]) => h("button", { type: "button", value: v, onclick: () => { query = ""; $("#q").value = ""; setDevice(v === "motion" ? "" : v); } }, l)));
+  $("#libs").append(...[["iphone", "Apps"], ["motion", "Brand Motion"], ["docs", "Docs"]].map(([v, l]) => h("button", { type: "button", value: v, onclick: () => { if (v === "docs") { location.hash = v; return; } query = ""; $("#q").value = ""; setDevice(v === "motion" ? "" : v); } }, v === "motion" ? [h("span", {}, "Brand "), "Motion"] : l)));
   await loadSel();
   let t;
-  $("#q").addEventListener("input", e => { clearTimeout(t); t = setTimeout(() => { query = e.target.value.trim(); if (app) { app = null; history.replaceState(null, "", `#${device || "motion"}`); } render(); }, 160); });
+  $("#q").addEventListener("input", e => { clearTimeout(t); t = setTimeout(() => { query = e.target.value.trim(); if (app || docsOpen) { app = null; docsOpen = false; history.replaceState(null, "", `#${device || "motion"}`); } render(); }, 160); });
   $("#home").addEventListener("click", () => { query = ""; $("#q").value = ""; open = false; setDevice("iphone"); });
   $("#openTray").addEventListener("click", () => { drawTray(); $("#tray").showModal(); });
   for (const d of document.querySelectorAll("dialog")) { d.addEventListener("click", e => { if (e.target === d) d.close(); }); d.addEventListener("close", () => { if (d.id === "viewer") d.replaceChildren(); }); }

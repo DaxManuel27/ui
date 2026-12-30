@@ -70,6 +70,7 @@ async function handle(req, res) {
     if (req.method !== "PUT" || (o && !HOSTS.has(o.replace("http://", "")))) return send(res, 403, { error: "refused" });
     return send(res, 200, setSelection(await body(req)));
   }
+  if (path === "/api/info") return send(res, 200, { server: join(ROOT, "server", "mcp.mjs"), plugin: join(ROOT, "figma-plugin", "manifest.json") });
   if (path.startsWith("/video/")) return video(req, res, path.slice(7));
   if (path.startsWith("/data/")) return serveFile(req, res, DATA, path.slice(6), path.endsWith(".json") ? "no-cache" : "max-age=604800");
   return serveFile(req, res, join(ROOT, "web"), path === "/" ? "index.html" : path.slice(1), "no-cache");

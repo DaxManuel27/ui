@@ -1,3 +1,4 @@
 node_modules/
 extract/
 __pycache__/
+dist/

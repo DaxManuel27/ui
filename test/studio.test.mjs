@@ -132,3 +132,22 @@ test("open-source apps are on phones, licensed, and found by the agent", async (
   assert.ok(seen.content.some(x => x.type === "image"));
   assert.match(seen.content.at(-1).text, /Android apps/);
 });
+
+test("naming an app is enough to learn from it", async () => {
+  const text = r => r.content.map(x => x.text || "").join("\n");
+  const one = await call("learn_from_app", { apps: ["duolingo"], focus: "streak" });
+  assert.equal(one.content.filter(x => x.type === "image").length, 12);
+  assert.match(text(one), /Duolingo/); assert.match(text(one), /save_style/); assert.match(text(one), /streak/i);
+  const two = await call("learn_from_app", { apps: ["Duolingo", "airbnb"] });
+  for (const n of ["Duolingo", "Airbnb"]) assert.ok(two.content.filter(x => x.text?.includes(` · ${n} · `)).length >= 4, n);
+  const no = await call("learn_from_app", { apps: ["zzqx app"] });
+  assert.ok(no.isError); assert.match(text(no), /not in the library/);
+  const many = await call("learn_from_app", { apps: ["goog"] });
+  assert.ok(many.isError); assert.match(text(many), /could be: /);
+});
+
+test("the docs page names every tool and nothing else", async () => {
+  const src = readFileSync(new URL("../web/app.js", import.meta.url), "utf8"), list = src.slice(src.indexOf("const TOOLS = ["), src.indexOf("function docs("));
+  assert.deepEqual([...list.matchAll(/^ {2}\["(\w+)"/gm)].map(m => m[1]).sort(), (await client.listTools()).tools.map(t => t.name).sort());
+  assert.match((await (await fetch(`${base}/api/info`)).json()).server, /server\/mcp\.mjs$/);
+});

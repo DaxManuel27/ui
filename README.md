@@ -22,7 +22,7 @@ npm install
 **Connect the MCP server.** In Claude Code:
 
 ```sh
-claude mcp add open-ui-studio -- node "$(pwd)/server/mcp.mjs"
+claude mcp add --scope user open-ui-studio -- node "$(pwd)/server/mcp.mjs"
 ```
 
 In the Claude desktop app, add this under Settings > Developer > Edit Config, with your own path:
@@ -36,6 +36,10 @@ The server also starts the browser at <http://localhost:4823>. To run the browse
 **Add the Figma plugin.** In the Figma desktop app: Plugins > Development > Import plugin from manifest, then choose `figma-plugin/manifest.json`. You do this once.
 
 ## Use it
+
+The quickest way is to name an app: *Take inspiration from Duolingo and design a home screen for my app in Figma.* The Docs page in the browser has more examples.
+
+To choose the screens yourself:
 
 1. Open <http://localhost:4823> and save five to ten screens.
 2. Open your saved screens with the bookmark button. Write what you like about each one, and describe your app: name, purpose, brand colour, font, screens.
@@ -52,9 +56,16 @@ If you would rather not use the plugin, ask the agent to use the official Figma 
 | --- | --- |
 | `get_selection`, `select_screens` | Read or change what is picked, the notes and the app brief |
 | `search_screens`, `list_apps`, `view_screens` | Find and look at screens from chat |
+| `learn_from_app` | Learn from an app you name, or up to four together, with nothing saved first |
 | `learn_from_selection` | Images, measurements, behaviour and notes for the picked screens |
 | `save_style`, `get_style` | Keep what was learned. Refuses text colours that are too low in contrast |
 | `design_in_figma`, `figma_status` | Check the screens, send them to Figma, see the result |
+
+## Put it on Vercel
+
+Import the repository and keep the default settings. `vercel.json` copies `web/` and `data/` into `dist` and serves that. No packages or environment variables are needed.
+
+The website has the whole library. Saved screens stay in each visitor's browser, and recordings open on GitHub. The MCP server and the Figma plugin run on your own computer only.
 
 ## Where things are kept
 

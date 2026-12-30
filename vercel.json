@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "",
+  "buildCommand": "rm -rf dist && mkdir dist && cp -R web/. dist/ && cp -R data dist/data",
+  "outputDirectory": "dist",
+  "headers": [
+    { "source": "/data/screens/(.*)", "headers": [{ "key": "cache-control", "value": "public, max-age=604800" }] }
+  ]
+}

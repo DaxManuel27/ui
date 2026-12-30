@@ -53,6 +53,31 @@ export function search({ query = "", app = "", tags = [], kind = "", device = ""
   return { total: hits.length, clips: hits.slice(0, limit).map(h => h[1]) };
 }
 
+/** Apps, sites and pages by name: an exact name wins, then names that start with it, then names that contain it. */
+export function findApps(name) {
+  const plain = s => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ""), q = plain(name), all = apps.map(a => [a, plain(a.name)]);
+  if (!q) return [];
+  for (const fits of [n => n === q, n => n.startsWith(q), n => n.includes(q)]) {
+    const hits = all.filter(([, n]) => fits(n)).map(([a]) => a);
+    if (hits.length) return hits;
+  }
+  return [];
+}
+/** One app's screens, best match for the focus first, taking one from each recording in turn so the set shows its range. */
+export function appScreens(id, focus = "") {
+  const q = words(focus), mine = clips.filter(c => c.app === id).map(c => {
+    const hay = [c.title, Object.values(c.tags).flat().join(" "), c.desc].map(s => s.toLowerCase());
+    return [q.reduce((n, w) => n + hay.reduce((t, s, i) => t + (s.includes(w) ? 3 - i : 0), 0), 0), c];
+  }).sort((a, b) => b[0] - a[0]);
+  const hit = mine.filter(m => m[0]), rows = (hit.length ? hit : mine).map(([, c]) => {
+    const all = resolve(c.code), last = c.lib ? 0 : c.cover;
+    return [all[last], ...all.filter(s => s.n !== last)];
+  });
+  const out = [];
+  for (let i = 0; rows.some(r => r[i]); i++) for (const r of rows) if (r[i]) out.push(r[i]);
+  return { screens: out, matched: !q.length || hit.length > 0 };
+}
+
 const file = n => join(HOME, `${n}.json`);
 function write(n, v) {
   mkdirSync(HOME, { recursive: true });

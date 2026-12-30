@@ -120,6 +120,25 @@ main{outline:0;padding:0 var(--gut) 96px;min-height:80vh}
 .more{height:1px;grid-column:1/-1}
 .empty{padding:72px 0;color:var(--soft);max-width:56ch}.empty button{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:4px;min-height:44px}
 
+/* docs */
+.docs{max-width:860px;padding:36px 0 0}
+.docs h1{font-size:44px;line-height:1.08;letter-spacing:-.024em}
+.docs h2{font-size:28px;line-height:1.2;scroll-margin-top:calc(var(--top) + 20px)}
+.docs h3{font-size:17px;line-height:1.35;margin-top:24px}
+.docs p,.docs ol{margin:10px 0 0;font-size:17px;color:var(--soft);max-width:66ch;text-wrap:pretty}
+.docs ol{padding-inline-start:22px}.docs li{margin-top:6px}
+.docs section{padding-top:56px}
+.docs code,.docs pre{font:500 14px/1.6 ui-monospace,"SF Mono",Menlo,monospace;color:var(--ink)}.docs code{overflow-wrap:anywhere}
+.jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.code{background:var(--card);border-radius:var(--r4);margin-top:16px;overflow:hidden}
+.code>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 18px}.code b{font-size:14px;font-weight:600}
+.code+p{margin-top:16px}.code pre{margin:0;padding:6px 18px 18px}
+.asks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:20px}
+.asks>div{background:var(--card);border-radius:var(--r4);padding:18px;display:flex;flex-direction:column;align-items:flex-start}
+.asks h3{margin:0}.asks p{margin:6px 0 16px;font-size:15px}.asks .pill{margin-top:auto}
+.docs dl{margin:18px 0 0}.docs dl div{display:grid;grid-template-columns:210px minmax(0,1fr);gap:4px 20px;padding:12px 0;border-top:1px solid var(--line)}.docs dd{margin:0;font-size:15px;color:var(--soft)}
+@media(max-width:700px){.docs h1{font-size:34px}.asks,.docs dl div{grid-template-columns:minmax(0,1fr)}}
+
 #menu{position:fixed;inset:auto;margin:0;border:1px solid var(--line);border-radius:var(--r4);background:var(--pop);color:var(--ink);padding:5px;width:280px;box-shadow:0 12px 40px #00000026}
 #menu input{width:100%;height:44px;border:0;border-radius:var(--r2);background:light-dark(#f3f3f3,#2a2a2a);padding:0 14px;font-size:15px;margin-bottom:6px}
 #menu div{max-height:min(380px,50dvh);overflow-y:auto;scrollbar-width:thin}
@@ -190,3 +209,4 @@ dialog::backdrop{background:light-dark(#0009,#000c)}
 button:active:not(:disabled),a.pill:active{opacity:.6}
 @media(prefers-reduced-transparency:reduce){header,.bar{background:var(--bg);backdrop-filter:none}}
 @media(prefers-contrast:more){:root{--soft:light-dark(#3d3d3d,#d6d6d6);--line:light-dark(#8a8a8a,#8a8a8a)}.pill,.seg,.search input{outline:1px solid var(--line)}}
+@media(max-width:600px){.lead{gap:16px}#libs{gap:14px}#libs span{display:none}}
