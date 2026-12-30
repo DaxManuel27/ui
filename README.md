@@ -6,7 +6,7 @@ It has three parts that share one folder:
 
 | Part | What it does |
 | --- | --- |
-| **Browser** (`web/`) | Every app from [21ar/open-ui](https://github.com/21ar/open-ui). Plus 50 open-source apps and 353 landing pages. Switch between iPhone, Android, Apple Watch, mobile web and desktop landing pages, filter by category, pattern, UI element or gesture, see an app as screens or flows, play recordings, and save the screens you want. Light and dark. |
+| **Browser** (`web/`) | Every app from [21ar/open-ui](https://github.com/21ar/open-ui). Plus 950 open-source apps and 1,110 landing pages and websites. Switch between iPhone, Android, Apple Watch, mobile web and desktop landing pages, filter by category, pattern, UI element or gesture, see an app as screens or flows, play recordings, and save the screens you want. Light and dark. |
 | **MCP server** (`server/mcp.mjs`) | Gives your agent your selection, has it record what it learned, and turns its screens into Figma layers. |
 | **Figma plugin** (`figma-plugin/`) | Draws the queued screens in the file you have open. |
 
@@ -77,7 +77,9 @@ Open UI was recorded on iPhone (495 apps, 5,462 screens) and Apple Watch (17 app
 
 The Android tab holds 45 open-source apps, and 5 more are in the iPhone tab (323 screens). They are the store screenshots each project keeps in its own repository, without frames or captions. Each app links to its code, its licence is named beside it, and the licence texts are in `data/licenses/apps`. `tools/open_apps.json` is the list.
 
-The Desktop tab holds 353 landing pages at laptop size (2,046 screens) from five MIT licensed libraries:
+Another 900 open-source Android apps (5,621 screens) come from the projects listed in the F-Droid catalogue. These are the store pictures each project keeps in its own repository, as they are, so many have a caption or a phone frame. `tools/more_apps.json` is the list, `data/licenses/more-apps.md` names each app's code and licence, and the licence texts are beside it. For 13 of them the repository has no licence file, so the licence is the one the catalogue gives.
+
+The Desktop tab holds 1,110 pages at laptop size (5,105 screens). The first 353 come from five MIT licensed libraries:
 
 | Library | Pages | What is shown |
 | --- | --- | --- |
@@ -89,6 +91,8 @@ The Desktop tab holds 353 landing pages at laptop size (2,046 screens) from five
 
 Each page links to its code and live version. Their licences and photo credits are in `data/licenses`. Pages about real products or businesses were left out, and so were 69 Claude Directory pages that show coloured blobs where photos used to be.
 
+The other 757 websites (3,059 screens) are pictures taken from the pages' own files in 286 openly licensed repositories: 678 MIT, 43 Apache-2.0 and 36 GPL-3.0. The largest are [100 CSS Designs](https://github.com/mmrahmanbappi/100-css-designs), [100 Free HTML Templates](https://github.com/mmrahmanbappi/100-free-html-templates), [Freeframe](https://github.com/empeeryal/freeframe-templates), [8b](https://github.com/8bsite), [Colorlib's Bootstrap templates](https://github.com/ColorlibHQ/bootstrap-templates) and [Loopple Landings](https://github.com/Loopple/Landings). `tools/more_sites.json` is the list and `data/licenses/more-sites.md` names each one's code and licence. Copies of well-known companies' pages and pages that did not draw properly were left out.
+
 Open UI has recordings and one poster for each, and the poster is often a blank first frame. `tools/extract_screens.py` decodes every recording, crops it to the phone's display, keeps the frame at the end of each settled state and drops near-duplicates. Some recordings zoom in on part of the phone, so their screens are shorter.
 
 To rebuild after Open UI adds apps (needs Python with Pillow and numpy, and ffmpeg):
@@ -99,6 +103,9 @@ python3 tools/extract_screens.py ../open-ui extract      # about 90 minutes on 4
 python3 tools/build_catalog.py ../open-ui extract .
 python3 tools/add_landing_pages.py ../landing .          # the script says what this folder holds
 python3 tools/add_open_apps.py ../apps .                 # clones of the repositories in tools/open_apps.json
+python3 tools/add_more_apps.py ../more-apps .            # the script says what this folder holds
+node tools/shoot_sites.mjs jobs.json ../site-shots 6     # pictures of the websites, from clones of their repositories
+python3 tools/add_more_sites.py ../site-shots .
 python3 tools/square_corners.py .                        # once, on fresh screens: continues each screen into the phone's black corners
 ```
 
@@ -106,5 +113,5 @@ After editing `server/figma/runtime.js`, run `npm run build:figma`. Run the test
 
 ## Rights
 
-The code here is MIT. Open UI's repository is MIT too, but the apps' screens, logos and artwork belong to their owners. The open-source apps are under their own licences, mostly GPL, and some of their screenshots show album covers, photos or film posters that belong to others. Use them to learn from. The landing pages' code and designs are MIT: keep the notice in `data/licenses` if you reuse one. Some photos in them carry the Unsplash or Pexels licence. The MCP server tells the agent not to copy logos, mascots, wording or brand colours into your app.
+The code here is MIT. Open UI's repository is MIT too, but the apps' screens, logos and artwork belong to their owners. The open-source apps are under their own licences, mostly GPL, and some of their screenshots show album covers, photos or film posters that belong to others. Use them to learn from. The websites' code and designs are under the licence shown beside each one, mostly MIT: keep the notice in `data/licenses` if you reuse one. An app page without a licence is a real company's design, shown for reference only. Some photos in them carry the Unsplash or Pexels licence. The MCP server tells the agent not to copy logos, mascots, wording or brand colours into your app.
 Icons are from [Lucide](https://lucide.dev) (ISC, `server/figma/icons.LICENSE`).

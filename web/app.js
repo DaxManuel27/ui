@@ -238,7 +238,7 @@ function appPage(main) {
   const fact = (k, v) => v ? h("div", {}, h("dt", {}, k), h("dd", {}, v)) : null;
   const step = d => { const i = l.findIndex(e => e.app === a); go(l[(i + d + l.length) % l.length].app.id); };
   main.append(h("section", { class: "app" }, h("h1", {}, a.name), a.intro ? h("p", {}, a.intro) : null,
-    h("dl", {}, fact("Device", has.map(d => d[1]).join(", ")), fact("Category", a.category), fact("Screens", ids.length.toLocaleString()), one ? fact("From", credit(hits[0])) : fact("Flows", hits.length.toLocaleString())),
+    h("dl", {}, fact("Device", has.map(d => d[1]).join(", ")), fact("Category", a.category), fact("Screens", ids.length.toLocaleString()), one ? fact("From", credit(hits[0])) : [fact("Flows", hits.length.toLocaleString()), fact("Rights", "Belongs to its owner, for reference only")]),
     h("div", { class: "acts" }, h("button", { class: "pill", type: "button", onclick: () => { location.hash = device || "motion"; } }, `All ${NOUN[device][0].toUpperCase()}${NOUN[device].slice(1)}s`),
       h("button", { class: "pill", type: "button", onclick: () => step(-1) }, "Previous"), h("button", { class: "pill", type: "button", onclick: () => step(1) }, "Next"),
       /^https:\/\//.test(a.store) && a.store !== hits[0]?.source ? h("a", { class: "pill", href: a.store, target: "_blank", rel: "noopener" }, /apple\.com/.test(a.store) ? "App Store" : a.kind === "landing" ? "Live Page" : "Website") : null,

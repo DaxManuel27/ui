@@ -111,10 +111,27 @@ test("landing pages are on the desktop device, credited and licensed", async () 
   const pages = cat.clips.filter(c => c.device === "desktop");
   assert.ok(pages.length > 350);
   for (const c of pages) {
-    assert.ok(cat.libraries[c.lib] && c.source.startsWith(cat.libraries[c.lib].url), c.title);
+    if (c.lib !== "sites") assert.ok(cat.libraries[c.lib] && c.source.startsWith(cat.libraries[c.lib].url), c.title);
     assert.match(c.code, /^\d+$/);
   }
-  for (const l of Object.keys(cat.libraries)) assert.match(readFileSync(new URL(`../data/licenses/${l}.txt`, import.meta.url), "utf8"), /MIT License/);
+  const more = new Set(pages.filter(c => c.license).map(c => c.lib));
+  for (const l of Object.keys(cat.libraries).filter(l => !more.has(l))) assert.match(readFileSync(new URL(`../data/licenses/${l}.txt`, import.meta.url), "utf8"), /MIT License/);
+});
+
+test("every added app and website names an open licence whose text is kept", () => {
+  const read = p => readFileSync(new URL(`../data/${p}`, import.meta.url), "utf8"), cat = JSON.parse(read("catalog.json"));
+  for (const [folder, mine, least] of [["more-apps", c => c.lib === "fdroid", 900], ["more-sites", c => c.device === "desktop" && c.license, 750]]) {
+    const own = cat.clips.filter(mine), rows = read(`licenses/${folder}.md`).split("\n").filter(l => /^\| .*https:/.test(l)).map(l => l.split(" | "));
+    const text = new Map(rows.map(r => [r.find(x => x.startsWith("https://")), r.at(-1).replace(" |", "")]));
+    assert.ok(own.length >= least);
+    for (const c of own) {
+      assert.match(c.license, /^(MIT|Apache|GPL|AGPL|LGPL|BSD|MPL|ISC|CC0|CC-BY|Unlicense|EUPL|WTFPL|Zlib|0BSD|EPL|NCSA|Artistic|Beerware|CECILL|OSL|X11)/i, c.title);
+      assert.ok(text.get(c.source), c.title);
+    }
+    const bare = [...text.values()].filter(f => f === "see the repository").length; // the catalogue names the licence, the repository has no file for it
+    assert.ok(bare < 20);
+    for (const f of new Set(text.values())) if (f !== "see the repository") assert.ok(read(`licenses/${folder}/${f}`).length > 100, f);
+  }
 });
 
 test("open-source apps are on phones, licensed, and found by the agent", async () => {
