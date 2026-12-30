@@ -409,11 +409,10 @@ async function start() {
     const e = by.get(key);
     e.clips.push(x); e.screens += x.screens.length; if (x.date > e.latest) e.latest = x.date;
   }
-  $("#libs").append(...[["iphone", "Apps"], ["motion", "Brand Motion"], ["docs", "Docs"]].map(([v, l]) => h("button", { type: "button", value: v, onclick: () => { if (v === "docs") { location.hash = v; return; } query = ""; $("#q").value = ""; setDevice(v === "motion" ? "" : v); } }, v === "motion" ? [h("span", {}, "Brand "), "Motion"] : l)));
+  $("#libs").append(...[["iphone", "Apps"], ["motion", "Brand Motion"], ["docs", "Docs"]].map(([v, l]) => h("button", { type: "button", value: v, onclick: () => { if (v === "docs") { location.hash = v; return; } query = ""; $("#q").value = ""; open = false; setDevice(v === "motion" ? "" : v); } }, l)));
   await loadSel();
   let t;
   $("#q").addEventListener("input", e => { clearTimeout(t); t = setTimeout(() => { query = e.target.value.trim(); if (app || docsOpen) { app = null; docsOpen = false; history.replaceState(null, "", `#${device || "motion"}`); } render(); }, 160); });
-  $("#home").addEventListener("click", () => { query = ""; $("#q").value = ""; open = false; setDevice("iphone"); });
   $("#openTray").addEventListener("click", () => { drawTray(); $("#tray").showModal(); });
   for (const d of document.querySelectorAll("dialog")) { d.addEventListener("click", e => { if (e.target === d) d.close(); }); d.addEventListener("close", () => { if (d.id === "viewer") d.replaceChildren(); }); }
   addEventListener("keydown", e => {

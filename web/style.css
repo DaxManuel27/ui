@@ -19,7 +19,6 @@ i svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-
 
 header{position:sticky;top:0;z-index:5;height:var(--top);display:grid;grid-template-columns:minmax(max-content,1fr) minmax(200px,440px) minmax(max-content,1fr);align-items:center;gap:28px;padding:0 var(--gut);background:var(--bar);backdrop-filter:blur(24px) saturate(1.8)}
 .lead{display:flex;align-items:center;gap:28px}
-.brand{font-weight:700;font-size:19px;letter-spacing:-.022em;white-space:nowrap;height:44px}
 #libs{display:flex;gap:20px}
 #libs button{height:44px;font-weight:600;font-size:15px;color:var(--soft);white-space:nowrap}
 #libs button:hover,#libs [aria-pressed=true]{color:var(--ink)}
@@ -50,7 +49,7 @@ main{outline:0;padding:0 var(--gut) 96px;min-height:80vh}
 .seg button:hover{color:var(--ink)}
 .seg [aria-pressed=true]{background:light-dark(#fff,#3a3a3a);color:var(--ink);box-shadow:0 1px 2px #0000001f,0 0 0 .5px #0000000f}
 .bar hr{border:0;width:1px;height:24px;background:var(--line);margin:0 12px;flex:none}
-.tabs{display:flex;gap:22px}
+.tabs{display:flex;gap:22px;flex:none}
 .tabs button{height:44px;font-weight:600;font-size:15px;color:var(--soft);position:relative;white-space:nowrap}
 .tabs button:hover,.tabs [aria-pressed=true]{color:var(--ink)}
 .tabs [aria-pressed=true]::after{content:"";position:absolute;inset:auto 0 5px;height:2px;border-radius:1px;background:var(--ink)}
@@ -197,7 +196,7 @@ dialog::backdrop{background:light-dark(#0009,#000c)}
 }
 @media(max-width:600px){
   :root{--cols:2;--gut:16px;--top:116px}
-  header{grid-template-columns:1fr auto;grid-template-rows:44px 44px;gap:4px 12px;align-content:center}.lead{gap:16px}.search{grid-column:1/-1;grid-row:2}.search kbd,.brand span{display:none}
+  header{grid-template-columns:1fr auto;grid-template-rows:44px 44px;gap:4px 12px;align-content:center}.lead{gap:16px}.search{grid-column:1/-1;grid-row:2}.search kbd{display:none}
   .apps{grid-template-columns:minmax(0,1fr);gap:28px}
   .lists{display:flex;overflow-x:auto;gap:36px;margin:0 calc(var(--gut)*-1);padding:20px var(--gut) 28px;scrollbar-width:none}.lists>div{flex:none}
   .grid.desk{grid-template-columns:minmax(0,1fr)}.grid{gap:20px 12px}.flow .shot{width:44%}.flow .set{gap:12px}
@@ -209,4 +208,5 @@ dialog::backdrop{background:light-dark(#0009,#000c)}
 button:active:not(:disabled),a.pill:active{opacity:.6}
 @media(prefers-reduced-transparency:reduce){header,.bar{background:var(--bg);backdrop-filter:none}}
 @media(prefers-contrast:more){:root{--soft:light-dark(#3d3d3d,#d6d6d6);--line:light-dark(#8a8a8a,#8a8a8a)}.pill,.seg,.search input{outline:1px solid var(--line)}}
-@media(max-width:600px){.lead{gap:16px}#libs{gap:14px}#libs span{display:none}}
+@media(max-width:600px){.lead{gap:16px}#libs{gap:16px}}
+@media(max-width:370px){#libs{gap:10px}#libs button{font-size:14px}}
