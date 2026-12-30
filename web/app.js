@@ -106,17 +106,16 @@ function card(e) {
   reel.addEventListener("scroll", () => { const n = at(); l.disabled = !n; r.disabled = n >= ids.length - 1; [...dots.children].forEach((x, i) => x.classList.toggle("now", i === n)); }, { passive: true });
   return h("article", { class: `card${device === "desktop" ? " desk" : ""}`, "data-app": a.id }, reel, ids.length > 1 ? [l, r, dots] : null, who(a, [a.category, plural(e.screens, "screen")].filter(Boolean).join(" · ")));
 }
-function shot(id, seq, withApp) {
-  const [code, n] = id.split("-"), c = clipByCode.get(code), a = appById.get(c.app), y = picked(id);
+function shot(id, seq) {
+  const [code, n] = id.split("-"), c = clipByCode.get(code), y = picked(id);
   return h("div", { class: `shot${y ? " on" : ""}${{ watch: " watch", desktop: " desk", "": " motion" }[c.device] || ""}`, "data-shot": id },
     h("button", { class: "tile", type: "button", "aria-label": `${c.title}, screen ${+n + 1} of ${c.screens.length}`, onclick: () => view(id, seq()) }, pic(id)),
-    h("button", { class: "save", type: "button", "aria-pressed": String(y), "aria-label": `Save ${c.title}, screen ${+n + 1}`, onclick: () => toggle(id) }, y ? "Saved" : "Save"),
-    withApp ? h("button", { class: "cap", type: "button", onclick: () => go(a.id) }, h("span", {}, a.name)) : null);
+    h("button", { class: "save", type: "button", "aria-pressed": String(y), "aria-label": `Save ${c.title}, screen ${+n + 1}`, onclick: () => toggle(id) }, y ? "Saved" : "Save"));
 }
-function flow(c, seq, withApp) {
-  const a = appById.get(c.app), ids = idsOf([c]);
+function flow(c, seq) {
+  const ids = idsOf([c]);
   return h("section", { class: "flow" },
-    h("div", { class: "t" }, h("div", {}, h("h3", {}, c.title), h("p", {}, withApp ? [h("button", { type: "button", onclick: () => go(a.id) }, a.name), " · "] : null, [plural(ids.length, "screen"), ...c.tagList.slice(0, 4)].join(" · "))),
+    h("div", { class: "t" }, h("div", {}, h("h3", {}, c.title), h("p", {}, [plural(ids.length, "screen"), ...c.tagList.slice(0, 4)].join(" · "))),
       HOSTED || !c.video ? null : h("button", { class: "pill", type: "button", onclick: () => view(ids[0], seq(), true) }, "Play")),
     h("div", { class: "set scroll" }, ids.map(id => shot(id, seq))));
 }
@@ -146,13 +145,20 @@ function find() {
   }
   return out.sort((x, y) => y[0] - x[0]).map(x => x[1]);
 }
+/** What fits, once per app: the card shows the matching screens, the app's page shows them all. An app named in the search comes first. */
+function matches() {
+  const by = new Map(), all = new Map((lib.get(device) || []).map(e => [e.app.id, e])), q = query.trim().toLowerCase();
+  for (const c of find()) by.has(c.app) ? by.get(c.app).clips.push(c) : by.set(c.app, { ...all.get(c.app), clips: [c] });
+  const named = e => q && e.app.name.toLowerCase().includes(q) ? 0 : 1;
+  return [...by.values()].sort((a, b) => named(a) - named(b));
+}
 const ORDER = { top: () => 0, most: (a, b) => b.screens - a.screens, latest: (a, b) => b.latest.localeCompare(a.latest), az: (a, b) => a.app.name.localeCompare(b.app.name) };
 const list = () => (lib.get(device) || []).filter(e => !filters.cat || e.app.category === filters.cat).sort((a, b) => ORDER[sort](a, b) || (sort === "top" ? 0 : a.app.name.localeCompare(b.app.name)));
-/** Values of one filter with how many recordings each would leave. */
+/** Values of one filter with how many apps each would leave. */
 function counts(g) {
   const n = new Map(), rest = { ...filters, [g]: "" };
-  for (const c of clips) if (c.device === device && fits(c, rest)) for (const v of g === "cat" ? [appById.get(c.app).category] : c.tags[g] || []) if (v) n.set(v, (n.get(v) || 0) + 1);
-  return [...n].sort((a, b) => b[1] - a[1]);
+  for (const c of clips) if (c.device === device && fits(c, rest)) for (const v of g === "cat" ? [appById.get(c.app).category] : c.tags[g] || []) if (v) n.has(v) ? n.get(v).add(c.app) : n.set(v, new Set([c.app]));
+  return [...n].map(([v, a]) => [v, a.size]).sort((a, b) => b[1] - a[1]);
 }
 function menu(g, anchor) {
   const m = $("#menu"), all = counts(g), box = h("div", {});
@@ -204,31 +210,24 @@ function render(from) {
   const bar = h("div", { class: "bar" }), devs = device ? [deviceTabs(DEVICES.filter(d => d[0]), setDevice), h("hr")] : [];
   if (!narrowed && !filters.cat) main.append(lists());
   main.append(bar);
-  if (!narrowed) {
-    const l = list();
-    bar.append(...devs, ...(filters.cat || open ? pills() : [press(SORTS.filter(s => s[0] === "latest" ? hasDates() : s[0] !== (device === "desktop" ? "most" : "top")), sort, v => { sort = v; render(); }, "tabs")]),
-      h("div", { class: "end" }, h("span", { class: "count" }, plural(l.length, NOUN[device])),
-        filters.cat ? null : h("button", { class: "pill plain", type: "button", "aria-expanded": String(open), onclick: () => { open = !open; render({ y: scrollY, n: shown }); } }, open ? "Close" : "Filter")));
+  const l = narrowed ? matches() : list();
+  bar.append(...devs, ...(narrowed || filters.cat || open ? pills() : [press(SORTS.filter(s => s[0] === "latest" ? hasDates() : s[0] !== (device === "desktop" ? "most" : "top")), sort, v => { sort = v; render(); }, "tabs")]),
+    h("div", { class: "end" }, h("span", { class: "count" }, plural(l.length, NOUN[device])),
+      narrowed || filters.cat ? null : h("button", { class: "pill plain", type: "button", "aria-expanded": String(open), onclick: () => { open = !open; render({ y: scrollY, n: shown }); } }, open ? "Close" : "Filter")));
+  if (l.length) {
     const box = h("div", { class: `apps${device === "desktop" ? " desk" : ""}` });
     main.append(box);
     paged(box, l, card, 12, from?.n);
-  } else {
-    const hits = find(), ids = idsOf(hits), seq = () => ids;
-    bar.append(...devs, ...pills(), h("div", { class: "end" }, h("span", { class: "count" }, mode === "flows" ? plural(hits.length, "flow") : plural(ids.length, "screen")), device === "desktop" ? null : press([["screens", "Screens"], ["flows", "Flows"]], mode, v => { mode = v; render(); }, "seg")));
-    const named = query ? list().filter(e => e.app.name.toLowerCase().includes(query.toLowerCase())).slice(0, 6) : [];
-    if (named.length) main.append(h("div", { class: "found scroll" }, named.map(e => h("button", { class: "pill", type: "button", onclick: () => go(e.app.id) }, e.app.name))));
-    if (!hits.length) main.append(h("p", { class: "empty" }, "Nothing fits. Try one word, such as “onboarding”, or ", h("button", { type: "button", onclick: clear }, "clear everything"), "."));
-    else results(main, hits, ids, true, from?.n);
-  }
+  } else main.append(h("p", { class: "empty" }, "Nothing fits. Try one word, such as “onboarding”, or ", h("button", { type: "button", onclick: clear }, "clear everything"), "."));
   bar.scrollLeft = (bar.querySelector(".seg [aria-pressed=true]")?.offsetLeft || 0) - innerWidth / 2;
   scrollTo(0, from?.y || 0);
 }
-function results(main, hits, ids, withApp, n) {
+function results(main, hits, ids) {
   const seq = () => ids;
-  if (mode === "flows") { const box = h("div", {}); main.append(box); return paged(box, hits, c => flow(c, seq, withApp), 8, n); }
+  if (mode === "flows") { const box = h("div", {}); main.append(box); return paged(box, hits, c => flow(c, seq), 8); }
   const box = h("div", { class: `grid${device === "desktop" ? " desk" : ""}` });
   main.append(box);
-  paged(box, ids, id => shot(id, seq, withApp), 30, n);
+  paged(box, ids, id => shot(id, seq), 30);
 }
 const credit = c => { const l = libraries[c.lib] || { name: appById.get(c.app).name, url: c.source, author: "its open-source contributors", license: c.license }; return h("a", { href: l.url, target: "_blank", rel: "noopener" }, `${l.name} by ${l.author}, ${l.license} licence`); };
 function appPage(main) {
