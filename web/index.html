@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Open UI Studio</title>
+<meta name="claude:search" content="A browser for real app screens on iPhone, Apple Watch and the mobile web, and for desktop landing pages. Look through hundreds of apps, filter by category, pattern, UI element or gesture, open any screen or flow, and save the ones to design from. A UI inspiration library.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script>try{const t=localStorage.getItem("open-ui-theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <div class="lead"><button id="home" class="brand" type="button">Open UI<span> Studio</span></button><nav id="libs" aria-label="Library"></nav></div>
+  <label class="search"><span class="vh">Search apps and screens</span><i data-i="search"></i><input id="q" type="search" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
+  <div class="tools">
+    <button id="theme" class="round" type="button" title="Light or Dark" aria-label="Switch between light and dark"><i data-i="sun"></i><i data-i="moon"></i></button>
+    <button id="openTray" class="round" type="button" title="Saved Screens"><i data-i="bookmark"></i><b id="count" hidden>0</b></button>
+  </div>
+</header>
+<main id="main" tabindex="-1"><p class="empty" id="boot">Loading the library…</p></main>
+<div id="menu" popover></div>
+<dialog id="viewer" aria-labelledby="vTitle"></dialog>
+<dialog id="tray" aria-labelledby="tTitle"></dialog>
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>

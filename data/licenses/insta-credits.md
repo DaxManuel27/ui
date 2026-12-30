@@ -1,0 +1,27 @@
+# Credits given by the InstaLanding.ai pages
+
+- Iso City Apartments Page: Iso City Day & Night — InstaLanding VIDEOS, https://instalanding.ai/videos/iso-city-day-night. The tower, sky, sun-and-moon switch and weather card come from InstaLanding's own video
+- Handover AI Agent Team Page: AI Agent Cards — InstaLanding COMPONENTS, https://instalanding.ai/components/ai-agent-cards. The folder shape, the three hover cards and the 3D renderer come from InstaLanding's own component
+- Biscuit AI Answer Fetcher Page: Fetch Run — InstaLanding GAMES, https://instalanding.ai/games/fetch-run. The hero's forest road, the purple car with the dog and the blue car are art from InstaLanding's own Fetch Run game
+- ButtonZilla Glass Console Page: ButtonZilla by Shakuro, https://buttonzilla.vercel.app. The 3D glass buttons this console drives, credited in the page's foot line
+- Sidera AI Astrology Page: 3D scene by Shakuro, https://shakuro.com. The hero's orb, podium and glass UI scene, credited in the page footer
+- AI/CONF Frontier AI Conference Page: Morphing orb by andrew-manzyk on Uiverse.io, https://uiverse.io/. The agenda card's morphing glass orb (MIT)
+- Tarn File Transfer Page: 8B AI Website Builder, https://8b.com/. Generated this page from a single prompt
+- Halden Clinical Equipment Page: 8B · Reflow template, https://8b.com/templates/reflow/. The MIT repair-shop template this page adapts, its layout system and its scroll scenes
+- Cyber Bird Arcade Game Page: Tesla Bird by Pavel Troshkin, https://github.com/troshkinpavel/tesla-bird. The open-source one-button game this page's game logic is built on; the sprites here are redrawn in code
+- Maasai-Inspired Event Landing Page: Maasai-Inspired Event Hero Banner Concept — Rive Marketplace, https://rive.app/marketplace/27773-52471-maasai-inspired-event-hero-banner-concept/. The Rive file whose hero this page recreates in plain SVG and CSS, with no Rive runtime
+- Blackletter Biology Workbench: Rough.js by Preet Shihn, https://roughjs.com. The hand-drawn rendering library behind the margin sketches (MIT)
+- LED Metro Tech Storefront: CSS LED Challenge by Ben Evans (ivorjetski) on CodePen, https://codepen.io/editor/ivorjetski/pen/01a07dcf-a1e8-7ab6-aea1-aa98135803b3. The LED dot-matrix style the metro maps are adapted from
+- Card Scanner Finance Page: Made by Beings, https://madebybeings.com. The page's design and build, as credited in its footer.
+- Card Scanner Finance Page: Card scanner inspired by evervault, https://evervault.com/. The scroll-driven scanner that turns cards into code follows the effect on evervault's site.
+- Sunset Scroll Story Page: Parallax scroll landscape by isladjan, https://isladjan.com/work/4/. The layered SVG landscape and its sunset-to-night scroll choreography come from this piece.
+- Highlighter Markup Page: Nice <mark> by Christian Alder, https://codepen.io/HejChristian. The highlighter treatment - the displaced ::before, the pen blob and the --color hook - comes from this pen.
+- Recessed Aperture Hero Page: Parallax 404 by Rafaela Lucas, https://www.rafaelalucas.com. The recessed discs, the drifting pills and the doubled figure come from this pen.
+- Stage Light Launch Page: Eclipx by RAFA3L, https://codepen.io/RAFA3L. The spotlight cones, the swept wordmark and the rotated-square ridge come from this pen.
+- Neon Glass App Landing Page: Neon Glass Context Menu by Simey, https://codepen.io/. The shine/glow edge-light technique the panels are built from, retuned to this palette
+- Neon Glass App Landing Page: Chat input by Cobp on Uiverse.io, https://uiverse.io/. The hero's expanding chat bar and its voice-panel state
+- Grain Motion System Page: Animated Button — Uiverse, https://uiverse.io/. The morphing pill the button set is adapted from, by ryota1231
+- Wind Field Routing Page: Uiverse — fancy button by cssbuttons-io, https://uiverse.io/. The broken-frame button the page's buttons and cards are built from.
+- Clay Constellation SaaS Hero: Button by dexter-st on Uiverse.io, https://uiverse.io/. The measuring-frame button this page's design system is built from (MIT)
+- Canvas Fire Button: Fire Button — Rive Marketplace, https://rive.app/marketplace/3703-7734-fire-button/. The community .riv the first version of this component was built around; the flame here is drawn in code instead
+- Clay SaaS Platform Page: Uiverse — generate button by dexter-st, https://uiverse.io/. The glossy button the page's accent and lighting are built from.

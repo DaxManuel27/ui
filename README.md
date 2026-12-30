@@ -1,0 +1,99 @@
+# Open UI Studio
+
+Scroll through real apps, pick the screens you like, and have your agent design your own app from them in Figma.
+
+It has three parts that share one folder:
+
+| Part | What it does |
+| --- | --- |
+| **Browser** (`web/`) | Every app from [21ar/open-ui](https://github.com/21ar/open-ui). Plus 50 open-source apps and 353 landing pages. Switch between iPhone, Android, Apple Watch, mobile web and desktop landing pages, filter by category, pattern, UI element or gesture, see an app as screens or flows, play recordings, and save the screens you want. Light and dark. |
+| **MCP server** (`server/mcp.mjs`) | Gives your agent your selection, has it record what it learned, and turns its screens into Figma layers. |
+| **Figma plugin** (`figma-plugin/`) | Draws the queued screens in the file you have open. |
+
+## Set up
+
+You need Node 20 or newer.
+
+```sh
+cd open-ui-studio
+npm install
+```
+
+**Connect the MCP server.** In Claude Code:
+
+```sh
+claude mcp add open-ui-studio -- node "$(pwd)/server/mcp.mjs"
+```
+
+In the Claude desktop app, add this under Settings > Developer > Edit Config, with your own path:
+
+```json
+{ "mcpServers": { "open-ui-studio": { "command": "node", "args": ["/full/path/to/open-ui-studio/server/mcp.mjs"] } } }
+```
+
+The server also starts the browser at <http://localhost:4823>. To run the browser alone, use `npm start`.
+
+**Add the Figma plugin.** In the Figma desktop app: Plugins > Development > Import plugin from manifest, then choose `figma-plugin/manifest.json`. You do this once.
+
+## Use it
+
+1. Open <http://localhost:4823> and save five to ten screens.
+2. Open your saved screens with the bookmark button. Write what you like about each one, and describe your app: name, purpose, brand colour, font, screens.
+3. In Figma, open a file and run Plugins > Development > Open UI Studio.
+4. Ask your agent: *Design my app from my selection.* For a landing page: *Design a laptop landing page for my app from my selection.*
+
+The agent looks at each picked screen, reads your notes and the measured colours, and saves a style: principles with the screens that show them, plus tokens. It then designs your screens with that style in your brand colour. The plugin draws them with auto layout, colour and radius variables, text styles and button components, so everything stays editable.
+
+If you would rather not use the plugin, ask the agent to use the official Figma MCP server. `design_in_figma` then returns a script for its `use_figma` tool.
+
+## Tools
+
+| Tool | Purpose |
+| --- | --- |
+| `get_selection`, `select_screens` | Read or change what is picked, the notes and the app brief |
+| `search_screens`, `list_apps`, `view_screens` | Find and look at screens from chat |
+| `learn_from_selection` | Images, measurements, behaviour and notes for the picked screens |
+| `save_style`, `get_style` | Keep what was learned. Refuses text colours that are too low in contrast |
+| `design_in_figma`, `figma_status` | Check the screens, send them to Figma, see the result |
+
+## Where things are kept
+
+Your selection and styles are in `~/.open-ui-studio` (`OPEN_UI_HOME` changes it). The web app listens on this computer only (`OPEN_UI_PORT` changes the port; if you change it, edit the plugin's `manifest.json` and `ui.html` to match). Screens are stored in `data/screens`. Recordings are 4.8 GB, so they play from GitHub and need a connection.
+
+## Where the screens come from
+
+Open UI was recorded on iPhone (495 apps, 5,462 screens) and Apple Watch (17 apps, 113 screens). Its 77 websites were recorded in a phone browser. It has no Android or iPad screens.
+
+The Android tab holds 45 open-source apps, and 5 more are in the iPhone tab (323 screens). They are the store screenshots each project keeps in its own repository, without frames or captions. Each app links to its code, its licence is named beside it, and the licence texts are in `data/licenses/apps`. `tools/open_apps.json` is the list.
+
+The Desktop tab holds 353 landing pages at laptop size (2,046 screens) from five MIT licensed libraries:
+
+| Library | Pages | What is shown |
+| --- | --- | --- |
+| [OpenLandingPage](https://github.com/Famanias/openlanding.page) by Famanias | 137 | Up to 9 screens down each page |
+| [Landing Page Atlas](https://github.com/vezeqs/landing-page-atlas) by vezeqs | 60 | Every section |
+| [Shadcn Pages Free](https://github.com/ln-dev7/landing-pages) by LN | 34 | The top of each page |
+| [InstaLanding.ai](https://github.com/RayVelez27/instalanding.ai) by Ray Velez | 102 | Up to 8 screens down each page |
+| [Claude Directory](https://github.com/pulkitxm/claude-directory) by Pulkit | 20 | Up to 8 screens down each page |
+
+Each page links to its code and live version. Their licences and photo credits are in `data/licenses`. Pages about real products or businesses were left out, and so were 69 Claude Directory pages that show coloured blobs where photos used to be.
+
+Open UI has recordings and one poster for each, and the poster is often a blank first frame. `tools/extract_screens.py` decodes every recording, crops it to the phone's display, keeps the frame at the end of each settled state and drops near-duplicates. Some recordings zoom in on part of the phone, so their screens are shorter.
+
+To rebuild after Open UI adds apps (needs Python with Pillow and numpy, and ffmpeg):
+
+```sh
+git clone --depth 1 https://github.com/21ar/open-ui.git ../open-ui
+python3 tools/extract_screens.py ../open-ui extract      # about 90 minutes on 4 cores; add --shard 0/4 ... 3/4 to run in parallel
+python3 tools/build_catalog.py ../open-ui extract .
+python3 tools/add_landing_pages.py ../landing .          # the script says what this folder holds
+python3 tools/add_open_apps.py ../apps .                 # clones of the repositories in tools/open_apps.json
+python3 tools/square_corners.py .                        # once, on fresh screens: continues each screen into the phone's black corners
+```
+
+After editing `server/figma/runtime.js`, run `npm run build:figma`. Run the tests with `npm test`.
+
+## Rights
+
+The code here is MIT. Open UI's repository is MIT too, but the apps' screens, logos and artwork belong to their owners. The open-source apps are under their own licences, mostly GPL, and some of their screenshots show album covers, photos or film posters that belong to others. Use them to learn from. The landing pages' code and designs are MIT: keep the notice in `data/licenses` if you reuse one. Some photos in them carry the Unsplash or Pexels licence. The MCP server tells the agent not to copy logos, mascots, wording or brand colours into your app.
+Icons are from [Lucide](https://lucide.dev) (ISC, `server/figma/icons.LICENSE`).

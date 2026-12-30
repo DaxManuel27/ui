@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<style>
+body{font:13px/1.45 Inter,system-ui,sans-serif;margin:16px;color:var(--figma-color-text);background:var(--figma-color-bg)}
+b{display:block;font-size:14px;margin-bottom:4px}p{margin:0;color:var(--figma-color-text-secondary);overflow-wrap:anywhere}
+</style>
+<b id="t">Waiting for a design</b><p id="d">Ask your agent to design from your selection. It is drawn in this file.</p>
+<script>
+const API = "http://localhost:4823/api/figma/", t = document.getElementById("t"), d = document.getElementById("d");
+const show = (a, b) => { t.textContent = a; d.textContent = b; };
+let busy = null, offline = false;
+async function poll() {
+  if (!busy) try {
+    const job = await (await fetch(API + "next")).json();
+    if (offline) { offline = false; show("Waiting for a design", "Ask your agent to design from your selection. It is drawn in this file."); }
+    if (job.status === "waiting") {
+      busy = job.id;
+      show(`Drawing ${job.screens.length} screens`, job.screens.join(", "));
+      parent.postMessage({ pluginMessage: job }, "*");
+    }
+  } catch { offline = true; show("Open UI Studio is not running", "Start it with npm start, or open your agent with the MCP server connected."); }
+  setTimeout(poll, 1500);
+}
+onmessage = async e => {
+  const m = e.data.pluginMessage;
+  if (!m) return;
+  if (m.error) show("Figma could not draw this", m.error);
+  else show(`Drew ${m.result.screens.length} screens`, m.result.warnings.join(" ") || m.result.screens.map(s => s.name).join(", "));
+  try { await fetch(API + "done", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(m) }); } catch {}
+  busy = null;
+};
+poll();
+</script>

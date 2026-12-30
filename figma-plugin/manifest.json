@@ -1,0 +1,14 @@
+{
+  "name": "Open UI Studio",
+  "id": "open-ui-studio-local",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["none"],
+    "devAllowedDomains": ["http://localhost:4823"],
+    "reasoning": "Reads queued designs from Open UI Studio running on this computer."
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "open-ui-studio",
+  "version": "1.0.0",
+  "description": "Browse real app screens, pick the ones you like, and design your own app from them in Figma through MCP.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "bin": {
+    "open-ui-studio": "server/mcp.mjs"
+  },
+  "scripts": {
+    "start": "node server/web.mjs",
+    "mcp": "node server/mcp.mjs",
+    "build:figma": "node tools/build_figma.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
